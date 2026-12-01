@@ -212,6 +212,42 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
 .toast { position: fixed; z-index: 30; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100% - 32px); text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 /* prayer times card and sheet */
+.pdate { text-align: center; padding: 12px 14px; }
+.pdate b { display: block; white-space: pre-line; font-size: 16px; line-height: 1.5; }
+.pdate small { display: block; color: var(--muted); font-size: 13px; }
+.hero { padding: 14px 14px 12px; }
+.hh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.hh b { font-size: 22px; }
+.hh span { font-size: 15px; font-variant-numeric: tabular-nums; }
+.hbar { height: 10px; border-radius: 6px; background: #e3e9e6; margin: 10px 0 8px; overflow: hidden; }
+.hbar i { display: block; height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80); border-radius: 6px; }
+.hf { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.hf b { color: #14532d; font-size: 16px; }
+.live { display: inline-flex; align-items: center; gap: 6px; color: #15803d; font-weight: 600; }
+.live i { width: 10px; height: 10px; border-radius: 50%; background: #16a34a; display: inline-block; }
+.live.wait { color: #b45309; }
+.live.wait i { background: #f59e0b; }
+.hx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e7eeea; text-align: center; font-size: 12.5px; color: var(--muted); }
+.hx b { display: block; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sech { display: flex; align-items: center; gap: 8px; margin-bottom: 4px !important; }
+.sech i { width: 5px; height: 22px; border-radius: 3px; background: #16a34a; display: inline-block; }
+.sech.blue i { background: #2563eb; }
+.sech.red { color: #b91c1c; }
+.sech.red i { background: #dc2626; }
+.plist .pr { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 13px 8px; border-bottom: 1px solid #e7eeea; font-size: 17px; font-variant-numeric: tabular-nums; }
+.plist .pr:last-child { border-bottom: 0; }
+.plist .pr i { width: 11px; height: 11px; border-radius: 50%; background: #9ca3af; display: inline-block; }
+.plist .pr b { font-weight: 700; }
+.plist .pr.now { background: #ecf8f0; border-radius: 12px; }
+.plist .pr.now i { background: #16a34a; box-shadow: 0 0 0 4px rgba(22,163,74,.2); }
+.hscroll { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 4px; scroll-snap-type: x proximity; touch-action: pan-x; }
+.hscroll::-webkit-scrollbar { display: none; }
+.mini { flex: 0 0 128px; scroll-snap-align: start; border-radius: 14px; background: #eef2f7; padding: 10px 10px 9px; text-align: center; font-variant-numeric: tabular-nums; }
+.mini.now { background: #dbeafe; box-shadow: 0 0 0 2px #2563eb inset; }
+.mini b { display: block; font-size: 16px; margin-bottom: 3px; }
+.mini span { display: block; font-size: 14px; color: #334155; line-height: 1.5; }
+.mini.red { background: #fdecec; }
+.mini.red.now { background: #fecaca; box-shadow: 0 0 0 2px #dc2626 inset; }
 .wq { display: block; width: 100%; text-align: left; border: 1px solid rgba(255,255,255,.42); border-radius: 14px; background: rgba(0,0,0,.3); color: #fff; padding: 6px 12px 8px; cursor: pointer; font: inherit; }
 .wq:active { background: rgba(0,0,0,.4); }
 .wq1 { display: flex; align-items: center; gap: 8px; }
@@ -402,11 +438,24 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
     </section>
   </div>
   <div class="sheetbody" id="prayerBody" hidden>
-    <section class="card" aria-label="আজকের সময়সূচি">
-      <h2>আজকের সময়সূচি</h2>
-      <p class="who" id="prDate"></p>
-      <div class="ptable" id="prTable"></div>
-      <p class="hint">ফজর সূর্যোদয়ে, জোহর আসরের শুরুতে, আসর সূর্যাস্তে, মাগরিব এশার শুরুতে এবং এশা পরদিনের ফজরে শেষ ধরা হয়েছে।</p>
+    <section class="card pdate" aria-label="আজকের তারিখ"><b id="prDateTop"></b><small id="prDateSub"></small></section>
+
+    <section class="card hero" id="prHero" aria-live="polite"></section>
+
+    <section class="card" aria-label="ফরজ নামাজ">
+      <h2 class="sech"><i></i>ফরজ নামাজ</h2>
+      <div class="plist" id="prList"></div>
+    </section>
+
+    <section class="card" aria-label="নফল নামাজ">
+      <h2 class="sech blue"><i></i>নফল নামাজ</h2>
+      <div class="hscroll" id="prNafl"></div>
+    </section>
+
+    <section class="card" aria-label="নিষিদ্ধ সময়">
+      <h2 class="sech red"><i></i>নামাজের নিষিদ্ধ সময়</h2>
+      <div class="hscroll" id="prForb"></div>
+      <p class="hint">এই সময়গুলোতে নফল নামাজ পড়া মাকরুহ। ফরজ ওয়াক্তের সময় ও ক্বাযা নিয়ে সন্দেহ থাকলে আলেমের পরামর্শ নিন।</p>
     </section>
 
     <section class="card" aria-label="জেলা">
@@ -1074,16 +1123,61 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
     if (!sheet.hidden && !$('prayerBody').hidden) renderPrayerSheet();
   }
   function fmtOff(v) { return v === 0 ? '০ মিনিট' : (v > 0 ? '+' : '−') + bn(Math.abs(v)) + ' মিনিট'; }
+  function fmtHM(ms) {
+    var d = new Date(ms + TZ * 3600000), h = d.getUTCHours(), m = d.getUTCMinutes();
+    return bn(h % 12 || 12) + ':' + bn(pad(m));
+  }
+  function rangeHM(a, b) { return fmtHM(a) + ' – ' + fmtHM(b); }
   function renderPrayerSheet() {
-    var now = nowMs(), st = waqtState(now), T = st.today, dt = bdNow(now), D = DISTRICTS[state.pr.d];
-    $('prDate').textContent = bn(dt.d) + ' ' + MONTHS[dt.m - 1] + ' ' + bn(dt.y) + ' · ' + D.n;
-    var starts = [T.fajr, T.dhuhr, T.asr, T.maghrib, T.isha], ends = [T.sunrise, T.asr, T.maghrib, T.isha, st.tomorrow.fajr];
-    var html = '<div class="prow head"><span>ওয়াক্ত</span><span>শুরু</span><span>শেষ</span></div>';
-    for (var i = 0; i < 5; i++) {
-      html += '<div class="prow' + (st.cur && st.cur.i === i ? ' now' : '') + '"><span>' + PR_NAMES[i] + '</span><span>' + fmtClock(starts[i]) + '</span><span>' + fmtClock(ends[i], T.fajr) + '</span></div>';
-      if (i === 0) html += '<div class="prow sun"><span>সূর্যোদয়</span><span>' + fmtClock(T.sunrise) + '</span><span></span></div>';
+    var now = nowMs(), st = waqtState(now), T = st.today, TM = st.tomorrow, dt = bdNow(now), D = DISTRICTS[state.pr.d];
+    var MIN = 60000;
+    $('prDateTop').textContent = bengaliDate(dt.y, dt.m, dt.d) + ' বঙ্গাব্দ' + (hijriDate(dt.y, dt.m, dt.d) ? '\n' + hijriDate(dt.y, dt.m, dt.d) + ' হিজরি' : '');
+    $('prDateSub').textContent = WEEKDAYS[new Date(Date.UTC(dt.y, dt.m - 1, dt.d)).getUTCDay()] + ', ' + bn(dt.d) + ' ' + MONTHS[dt.m - 1] + ' ' + bn(dt.y) + ' · ' + D.n;
+
+    // hero: current or next waqt
+    var w = st.cur || st.next, hero = '';
+    if (w) {
+      var frac, rem, remTxt;
+      if (st.cur) { frac = (now - w.s) / (w.e - w.s); rem = w.e - now; remTxt = fmtRem(rem) + ' বাকি'; }
+      else { var from = st.prevEnd != null ? st.prevEnd : w.s - 3600000; frac = (now - from) / (w.s - from); rem = w.s - now; remTxt = 'শুরু হতে ' + fmtRem(rem) + ' বাকি'; }
+      var sahri = T.fajr - 5 * MIN; if (now >= sahri) sahri = TM.fajr - 5 * MIN;
+      var iftar = T.maghrib; if (now >= iftar) iftar = TM.maghrib;
+      hero = '<div class="hh"><b>' + PR_NAMES[w.i] + '</b><span>' + rangeHM(w.s, w.e) + '</span></div>' +
+        '<div class="hbar"><i style="width:' + (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="hf"><span class="live' + (st.cur ? '' : ' wait') + '"><i></i>' + (st.cur ? 'চলমান' : 'পরের ওয়াক্ত') + '</span><b>' + remTxt + '</b></div>' +
+        '<div class="hx"><span>সাহরি শেষ<b>' + fmtHM(sahri) + '</b></span><span>সূর্যোদয়<b>' + fmtHM(now < T.sunrise ? T.sunrise : TM.sunrise) + '</b></span><span>ইফতার<b>' + fmtHM(iftar) + '</b></span></div>';
     }
-    $('prTable').innerHTML = html;
+    $('prHero').innerHTML = hero;
+
+    // fard list
+    var starts = [T.fajr, T.dhuhr, T.asr, T.maghrib, T.isha], ends = [T.sunrise, T.asr, T.maghrib, T.isha, TM.fajr];
+    var html = '';
+    for (var i = 0; i < 5; i++) {
+      html += '<div class="pr' + (st.cur && st.cur.i === i ? ' now' : '') + '"><i></i><b>' + PR_NAMES[i] + '</b><span>' + rangeHM(starts[i], ends[i]) + '</span></div>';
+    }
+    $('prList').innerHTML = html;
+
+    // nafl and forbidden times
+    var day = T.maghrib - T.sunrise, night = TM.fajr - T.maghrib;
+    var ish0 = T.sunrise + 15 * MIN, cha0 = T.sunrise + Math.round(day / 4), cha1 = T.dhuhr - 7 * MIN;
+    var nafl = [
+      ['তাহাজ্জুদ', T.maghrib + Math.round(night * 2 / 3), TM.fajr - 5 * MIN],
+      ['ইশরাক', ish0, cha0],
+      ['চাশত', cha0, cha1],
+      ['আউয়াবীন', T.maghrib + 10 * MIN, T.isha - MIN]
+    ];
+    function inR(a, b) { return now >= a && now < b; }
+    $('prNafl').innerHTML = nafl.map(function (x) {
+      return '<div class="mini' + (inR(x[1], x[2]) ? ' now' : '') + '"><b>' + x[0] + '</b><span>' + rangeHM(x[1], x[2]) + '</span></div>';
+    }).join('');
+    var forb = [
+      ['সূর্যোদয়', T.sunrise, T.sunrise + 15 * MIN],
+      ['দুপুর', T.dhuhr - 6 * MIN, T.dhuhr],
+      ['সূর্যাস্ত', T.maghrib - 15 * MIN, T.maghrib]
+    ];
+    $('prForb').innerHTML = forb.map(function (x) {
+      return '<div class="mini red' + (inR(x[1], x[2]) ? ' now' : '') + '"><b>' + x[0] + '</b><span>' + rangeHM(x[1], x[2]) + '</span></div>';
+    }).join('');
     $('prDist').value = String(state.pr.d);
     $('swHanafi').setAttribute('aria-checked', String(state.pr.hanafi));
     $('hjVal').textContent = state.hj === 0 ? 'সৌদির সাথে সমান' : (state.hj > 0 ? '+' : '−') + bn(Math.abs(state.hj)) + ' দিন';
