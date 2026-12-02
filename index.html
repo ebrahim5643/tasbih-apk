@@ -609,17 +609,19 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
   }
   var hjFmt = null;
   try { hjFmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }); } catch (e) { hjFmt = null; }
-  function hijriDate(y, m, d) {
+  function hijriDate(y, m, d, plus) {
     if (!hjFmt) return '';
     try {
       var p = {};
-      hjFmt.formatToParts(new Date(Date.UTC(y, m - 1, d + state.hj))).forEach(function (x) { p[x.type] = parseInt(x.value, 10); });
+      hjFmt.formatToParts(new Date(Date.UTC(y, m - 1, d + state.hj + (plus || 0)))).forEach(function (x) { p[x.type] = parseInt(x.value, 10); });
       if (!p.day || !p.month || !p.year) return '';
       return bn(p.day) + ' ' + HJ_MONTHS[p.month - 1] + ' ' + bn(p.year);
     } catch (e) { return ''; }
   }
-  function subDateText(y, m, d) {
-    var h = hijriDate(y, m, d), t = bengaliDate(y, m, d);
+  // The Arabic date changes at Maghrib, not at midnight.
+  function isEvening() { return nowMs() >= dayTimes(bdNow(nowMs())).maghrib; }
+  function subDateText(y, m, d, eve) {
+    var h = hijriDate(y, m, d, eve ? 1 : 0), t = bengaliDate(y, m, d);
     return h ? t + '  ·  ' + h : t;
   }
   // Sends the next days of times and dates to the Android home-screen widget.
@@ -630,7 +632,7 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
       var t0 = bdNow(nowMs()), days = [];
       for (var k = -1; k <= 9; k++) {
         var dt = shiftDay(t0, k), T = dayTimes(dt);
-        days.push({ t: [T.fajr, T.sunrise, T.dhuhr, T.asr, T.maghrib, T.isha], bn: bengaliDate(dt.y, dt.m, dt.d), ar: hijriDate(dt.y, dt.m, dt.d) });
+        days.push({ t: [T.fajr, T.sunrise, T.dhuhr, T.asr, T.maghrib, T.isha], bn: bengaliDate(dt.y, dt.m, dt.d), ar: hijriDate(dt.y, dt.m, dt.d), g: bn(dt.d) + ' ' + MONTHS[dt.m - 1] + ' ' + bn(dt.y), wd: WEEKDAYS[new Date(Date.UTC(dt.y, dt.m - 1, dt.d)).getUTCDay()] });
       }
       var json = JSON.stringify({ dist: DISTRICTS[state.pr.d].n, days: days });
       if (json === lastWidget) return;
@@ -641,7 +643,7 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
   function renderDate() {
     var t = parseKey(vd), past = vd !== cur;
     $('dateText').textContent = bn(t.getDate()) + ' ' + MONTHS[t.getMonth()] + ' ' + bn(t.getFullYear());
-    $('subDate').textContent = subDateText(t.getFullYear(), t.getMonth() + 1, t.getDate());
+    $('subDate').textContent = subDateText(t.getFullYear(), t.getMonth() + 1, t.getDate(), vd === cur && isEvening());
     $('dayText').textContent = WEEKDAYS[t.getDay()] + (past ? ' · আজকে ফিরতে এখানে চাপুন' : ' · আজ');
     $('dhead').classList.toggle('past', past);
     $('dMid').classList.toggle('link', past);
@@ -1131,7 +1133,7 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
   function renderPrayerSheet() {
     var now = nowMs(), st = waqtState(now), T = st.today, TM = st.tomorrow, dt = bdNow(now), D = DISTRICTS[state.pr.d];
     var MIN = 60000;
-    $('prDateTop').textContent = bengaliDate(dt.y, dt.m, dt.d) + ' বঙ্গাব্দ' + (hijriDate(dt.y, dt.m, dt.d) ? '\n' + hijriDate(dt.y, dt.m, dt.d) + ' হিজরি' : '');
+    $('prDateTop').textContent = bengaliDate(dt.y, dt.m, dt.d) + ' বঙ্গাব্দ' + (hijriDate(dt.y, dt.m, dt.d, isEvening() ? 1 : 0) ? '\n' + hijriDate(dt.y, dt.m, dt.d, isEvening() ? 1 : 0) + ' হিজরি' : '');
     $('prDateSub').textContent = WEEKDAYS[new Date(Date.UTC(dt.y, dt.m - 1, dt.d)).getUTCDay()] + ', ' + bn(dt.d) + ' ' + MONTHS[dt.m - 1] + ' ' + bn(dt.y) + ' · ' + D.n;
 
     // hero: current or next waqt
@@ -1208,7 +1210,8 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
   function hjStep(n) { state.hj = Math.max(-2, Math.min(2, state.hj + n)); prChanged(); }
   $('hjMinus').addEventListener('click', function () { hjStep(-1); });
   $('hjPlus').addEventListener('click', function () { hjStep(1); });
-  setInterval(function () { renderPrayer(); pushWidget(); }, 15000);
+  var lastEve = null;
+  setInterval(function () { renderPrayer(); pushWidget(); var e = isEvening(); if (e !== lastEve) { lastEve = e; renderDate(); } }, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) renderPrayer(); });
 
   function tick() {
