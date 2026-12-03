@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>তাসবিহ অ্যাপ ডাউনলোড</title>
+<style>
+:root { --g: #0a7d2c; --m: #8e1a78; --ink: #0f1b24; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: system-ui, "Noto Sans Bengali", "Hind Siliguri", sans-serif; color: #fff; background: linear-gradient(180deg, var(--g), var(--m)); display: flex; justify-content: center; padding: 24px 16px; }
+main { width: 100%; max-width: 440px; }
+h1 { font-size: 30px; margin: 6px 0 4px; text-align: center; }
+.sub { text-align: center; opacity: .92; margin: 0 0 22px; }
+.card { background: #fff; color: var(--ink); border-radius: 22px; padding: 18px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.btn { display: block; text-align: center; text-decoration: none; background: var(--g); color: #fff; font-weight: 700; font-size: 20px; border-radius: 999px; padding: 15px 18px; }
+.btn.alt { background: #fff; color: var(--g); border: 2px solid var(--g); font-size: 17px; margin-top: 10px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+ol { margin: 0; padding-left: 22px; line-height: 1.8; }
+.note { font-size: 13px; color: #55646f; margin: 10px 0 0; line-height: 1.6; }
+#err { display: none; color: #b00020; font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>তাসবিহ কাউন্টার</h1>
+  <p class="sub">নামাজের সময়, দৈনিক আমল ও তাসবিহ গণনা</p>
+  <div class="card">
+    <a class="btn" id="apk" href="#">অ্যান্ড্রয়েড অ্যাপ ডাউনলোড (APK)</a>
+    <a class="btn alt" id="web" href="./index.html">ডাউনলোড ছাড়াই ওয়েবে খুলুন</a>
+    <p id="err">ডাউনলোডের ঠিকানা পাওয়া যায়নি। লিংকের শেষে ?repo=আপনার-নাম/রিপোর-নাম যোগ করুন।</p>
+    <p class="note">এই লিংক থেকে সবসময় সর্বশেষ সংস্করণ নামে।</p>
+  </div>
+  <div class="card">
+    <h2>ইনস্টল করার নিয়ম</h2>
+    <ol>
+      <li>উপরের বোতামে চেপে APK ফাইলটি নামান।</li>
+      <li>ফাইলটি খুললে "অজানা উৎস থেকে ইনস্টলের অনুমতি" চাইতে পারে, অনুমতি দিন।</li>
+      <li>"ইনস্টল" চাপুন। আগের সংস্করণ থাকলে সেটা মুছবেন না, এর উপরেই ইনস্টল করুন; গণনা থাকবে।</li>
+    </ol>
+    <p class="note">ইনস্টলের পর অ্যাপ নিজে থেকেই নতুন আপডেট নিয়ে নেয়। iPhone-এ "ওয়েবে খুলুন" বোতাম চেপে ব্রাউজারের শেয়ার মেনু থেকে "হোম স্ক্রিনে যোগ করুন" নিন।</p>
+  </div>
+</main>
+<script>
+(function () {
+  var repo = new URLSearchParams(location.search).get('repo');
+  if (!repo && /\.github\.io$/.test(location.hostname)) {
+    var seg = location.pathname.split('/').filter(Boolean)[0];
+    if (seg) repo = location.hostname.split('.')[0] + '/' + seg;
+  }
+  var a = document.getElementById('apk');
+  if (repo && /^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    a.href = 'https://github.com/' + repo + '/releases/latest/download/Tasbih.apk';
+    a.setAttribute('download', 'Tasbih.apk');
+  } else {
+    a.removeAttribute('href');
+    document.getElementById('err').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>
