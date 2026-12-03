@@ -3,10 +3,11 @@ on:
   push:
     paths:
       - 'TasbihApp.zip'
+      - 'index.html'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,4 +34,11 @@ jobs:
         with:
           name: TasbihApp-apk
           path: TasbihApp/app/build/outputs/apk/debug/*.apk
+      - name: Publish to the "latest" release (fixed download link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp TasbihApp/app/build/outputs/apk/debug/*.apk Tasbih.apk
+          gh release delete latest --cleanup-tag --yes -R "${{ github.repository }}" || true
+          gh release create latest Tasbih.apk -R "${{ github.repository }}" --target "${{ github.sha }}" --title "তাসবিহ — সর্বশেষ সংস্করণ" --notes "সর্বশেষ APK। ইনস্টল করা থাকলে এর উপরেই ইনস্টল করুন।" --latest
           
