@@ -445,6 +445,14 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
       <div class="row"><span>ট্যাপে কম্পন</span><button class="sw" id="swVib" type="button" role="switch" aria-checked="true" aria-label="ট্যাপে কম্পন"></button></div>
     </section>
 
+    <section class="card" aria-label="রাতের রিমাইন্ডার">
+      <h2>আমল রিমাইন্ডার</h2>
+      <div class="row"><span>প্রতিদিন নোটিফিকেশন</span><button class="sw" id="swRem" type="button" role="switch" aria-checked="false" aria-label="আমল রিমাইন্ডার"></button></div>
+      <label class="field" for="remTime">সময়<input id="remTime" type="time" value="21:00"></label>
+      <button class="ghost bbtn" id="remTest" type="button" style="margin-top:10px">পরীক্ষা করুন</button>
+      <p class="hint">এটি নিজে থেকেই চালু থাকে। নির্ধারিত সময়ে আজকের আমলের অগ্রগতি জানিয়ে নোটিফিকেশন আসবে; সব আমল শেষ হলে আসবে না। শুধু অ্যান্ড্রয়েড অ্যাপে (APK) কাজ করে। নোটিফিকেশনের অনুমতি চাইলে "অনুমতি দিন" চাপুন।</p>
+    </section>
+
     <section class="card" aria-label="ব্যাকআপ ও ফিরিয়ে আনা">
       <h2>ব্যাকআপ ও ফিরিয়ে আনা</h2>
       <p class="hint" style="margin-top:4px">সব তাসবিহ ও সব দিনের হিসাব একটি কোডে থাকে। কোডটি কপি করে Notes বা WhatsApp-এ রেখে দিন। ফোন বদলালে বা অ্যাপ নতুন করে নিলে এই কোড পেস্ট করে সব ফিরে পাবেন।</p>
@@ -705,6 +713,8 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
     var p = s.pr && typeof s.pr === 'object' ? s.pr : {};
     var off = Array.isArray(p.off) && p.off.length === 5 ? p.off.map(function (v) { v = +v; return isFinite(v) ? Math.max(-30, Math.min(30, Math.round(v))) : 0; }) : [0, 0, 0, 0, 0];
     fixAm(s);
+    var rm = s.rem && typeof s.rem === 'object' ? s.rem : {};
+    s.rem = { on: rm.on !== false, h: (rm.h >= 0 && rm.h <= 23) ? rm.h | 0 : 21, m: (rm.m >= 0 && rm.m <= 59) ? rm.m | 0 : 0 };
     s.hj = (s.hj >= -2 && s.hj <= 2) ? (s.hj | 0) : -1;
     s.pr = { d: (p.d >= 0 && p.d < DISTRICTS.length) ? (p.d | 0) : DEF_DIST, off: off, hanafi: p.hanafi !== false };
     return s;
@@ -1453,6 +1463,7 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
     });
     list.innerHTML = html;
     $('amTools').hidden = !amEdit;
+    pushProgress();
   }
   function amToForm(id, catId) {
     var f = id ? findItem(id) : null, x = f ? f.x : { t: '', n: '', c: 1, g: '' };
@@ -1542,6 +1553,37 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
     save(); renderAmal(); toast('ডিফল্ট আমল ফিরে এসেছে');
   });
 
+  // ---------- daily reminder (Android app only) ----------
+  function nativeOk() { return !!(window.TasbihNative && window.TasbihNative.setReminder); }
+  function pushReminder() { try { if (nativeOk()) window.TasbihNative.setReminder(state.rem.on, state.rem.h, state.rem.m); } catch (e) { } }
+  function pushProgress() {
+    try {
+      if (!(window.TasbihNative && window.TasbihNative.saveProgress)) return;
+      var d = state.am.days[cur] || {}, total = 0, done = 0;
+      state.am.cats.forEach(function (c) { c.items.forEach(function (x) { total++; if ((d[x.id] || 0) >= x.c) done++; }); });
+      window.TasbihNative.saveProgress(cur, done, total);
+    } catch (e) { }
+  }
+  function renderRem() {
+    $('swRem').setAttribute('aria-checked', String(state.rem.on));
+    $('remTime').value = pad(state.rem.h) + ':' + pad(state.rem.m);
+  }
+  $('swRem').addEventListener('click', function () {
+    if (!nativeOk()) { toast('রিমাইন্ডার শুধু অ্যান্ড্রয়েড অ্যাপে (APK) চলে'); return; }
+    state.rem.on = !state.rem.on; save(); renderRem(); pushProgress(); pushReminder();
+    toast(state.rem.on ? 'প্রতিদিন ' + bn(pad(state.rem.h)) + ':' + bn(pad(state.rem.m)) + ' এ রিমাইন্ডার চালু' : 'রিমাইন্ডার বন্ধ');
+  });
+  $('remTime').addEventListener('change', function (e) {
+    var p = String(e.target.value || '').split(':'), h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    if (!(h >= 0 && h <= 23 && m >= 0 && m <= 59)) { renderRem(); return; }
+    state.rem.h = h; state.rem.m = m; save(); pushReminder();
+  });
+  $('remTest').addEventListener('click', function () {
+    if (!nativeOk() || !window.TasbihNative.testReminder) { toast('এটি শুধু অ্যান্ড্রয়েড অ্যাপে (APK) চলে'); return; }
+    pushProgress(); window.TasbihNative.testReminder();
+  });
+  window.tasbihOpen = function (m) { if (m === 'amal') { opener = $('amalBtn'); openSheet('amal'); } };
+
   function tick() {
     var k = todayKey();
     if (k !== cur) {
@@ -1570,6 +1612,9 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
   update();
   renderPrayer();
   pushWidget();
+  renderRem();
+  pushProgress();
+  pushReminder();
 })();
 </script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); }); }</script>
