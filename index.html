@@ -445,6 +445,13 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
       <div class="row"><span>ট্যাপে কম্পন</span><button class="sw" id="swVib" type="button" role="switch" aria-checked="true" aria-label="ট্যাপে কম্পন"></button></div>
     </section>
 
+    <section class="card" aria-label="হোমস্ক্রীন উইজেট">
+      <h2>হোমস্ক্রীন উইজেট</h2>
+      <button class="primary" id="wAdd" type="button">হোমস্ক্রীনে উইজেট অ্যাড করুন</button>
+      <div class="row" style="margin-top:12px"><span>ট্রান্সপ্যারেন্ট উইজেট</span><button class="sw" id="swWClear" type="button" role="switch" aria-checked="false" aria-label="ট্রান্সপ্যারেন্ট উইজেট"></button></div>
+      <p class="hint">বোতাম চাপলে ফোন নিজেই উইজেট যোগ করার অনুমতি চাইবে। ট্রান্সপ্যারেন্ট চালু করলে পেছনের ওয়ালপেপার পরিষ্কার দেখা যাবে এবং লেখা সাদা হবে। শুধু অ্যান্ড্রয়েড অ্যাপে (APK) কাজ করে।</p>
+    </section>
+
     <section class="card" aria-label="রাতের রিমাইন্ডার">
       <h2>আমল রিমাইন্ডার</h2>
       <div class="row"><span>প্রতিদিন নোটিফিকেশন</span><button class="sw" id="swRem" type="button" role="switch" aria-checked="false" aria-label="আমল রিমাইন্ডার"></button></div>
@@ -714,6 +721,7 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
     var off = Array.isArray(p.off) && p.off.length === 5 ? p.off.map(function (v) { v = +v; return isFinite(v) ? Math.max(-30, Math.min(30, Math.round(v))) : 0; }) : [0, 0, 0, 0, 0];
     fixAm(s);
     var rm = s.rem && typeof s.rem === 'object' ? s.rem : {};
+    s.wclear = s.wclear === true;
     s.rem = { on: rm.on !== false, h: (rm.h >= 0 && rm.h <= 23) ? rm.h | 0 : 21, m: (rm.m >= 0 && rm.m <= 59) ? rm.m | 0 : 0 };
     s.hj = (s.hj >= -2 && s.hj <= 2) ? (s.hj | 0) : -1;
     s.pr = { d: (p.d >= 0 && p.d < DISTRICTS.length) ? (p.d | 0) : DEF_DIST, off: off, hanafi: p.hanafi !== false };
@@ -1582,6 +1590,18 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
     if (!nativeOk() || !window.TasbihNative.testReminder) { toast('এটি শুধু অ্যান্ড্রয়েড অ্যাপে (APK) চলে'); return; }
     pushProgress(); window.TasbihNative.testReminder();
   });
+  function pushWClear() { try { if (window.TasbihNative && window.TasbihNative.setWidgetClear) window.TasbihNative.setWidgetClear(state.wclear); } catch (e) { } }
+  function renderWClear() { $('swWClear').setAttribute('aria-checked', String(state.wclear)); }
+  $('swWClear').addEventListener('click', function () {
+    if (!(window.TasbihNative && window.TasbihNative.setWidgetClear)) { toast('উইজেট শুধু অ্যান্ড্রয়েড অ্যাপে (APK) চলে'); return; }
+    state.wclear = !state.wclear; save(); renderWClear(); pushWClear();
+  });
+  $('wAdd').addEventListener('click', function () {
+    if (!(window.TasbihNative && window.TasbihNative.addWidget)) { toast('উইজেট শুধু অ্যান্ড্রয়েড অ্যাপে (APK) চলে'); return; }
+    pushWidget(); pushWClear();
+    var r = window.TasbihNative.addWidget();
+    if (r !== 'ok') toast('হোম স্ক্রিনের ফাঁকা জায়গায় চেপে ধরে উইজেট থেকে "তাসবিহ" বেছে নিন');
+  });
   window.tasbihOpen = function (m) { if (m === 'amal') { opener = $('amalBtn'); openSheet('amal'); } };
 
   function tick() {
@@ -1613,6 +1633,8 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid v
   renderPrayer();
   pushWidget();
   renderRem();
+  renderWClear();
+  pushWClear();
   pushProgress();
   pushReminder();
 })();
